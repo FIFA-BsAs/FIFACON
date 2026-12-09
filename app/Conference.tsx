@@ -122,7 +122,7 @@ export default function Conference({initial,initialVersion,canEdit,staticMode=fa
      {section.kind==='custom'?<div className="shell section custom-section section-native"><div>{section.showLabel!==false&&<p className="eyebrow">{sectionNumber(section.id)} / {mathText(section.navLabel||copy.customMark)}</p>}<h2>{mathText(section.title||copy.customTitle)}</h2><Edit section={section.id}/></div><div><p className="preserve custom-section-body">{mathText(section.body)}</p>{section.linkUrl&&<a className="button pale custom-section-link" href={section.linkUrl} target="_blank" rel="noopener noreferrer">{mathText(section.linkLabel||copy.customLink)} ↗</a>}</div></div>:native&&createElement('div',{className:`section-native ${native.props.className}`},native.props.children)}
      {section.blocksPosition!=='before'&&blocks}
      {section.kind==='informacion' && (
-       <a className="campus-map-link" href="https://miexactas.com/" target="_blank" rel="noopener noreferrer">
+       <a className="campus-map-link" href="https://miexactas.com/?poi=p0-pb-aula-1403" target="_blank" rel="noopener noreferrer">
          <span>{mathText(copy.campusMap)}</span>
          <span className="campus-map-target">Nueva pestaña <span aria-hidden="true">↗</span></span>
        </a>

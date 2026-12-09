@@ -654,3 +654,22 @@ footer{flex-wrap:wrap}
   }
   .scope-activity-arrow:disabled { opacity: .4; }
 }
+
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .75rem;
+  margin-top: 28px;
+}
+.hero .hero-actions .button { margin-top: 0; max-width: 100%; }
+.site .surface-portada .hero-actions .book-button {
+  background: #ffd078;
+  color: #34220b;
+  border-color: #ffd078;
+}
+[data-theme=light] .site .surface-portada .hero-actions .book-button {
+  background: #80410e;
+  color: #fffaf2;
+  border-color: #80410e;
+}

@@ -2,7 +2,7 @@
 import { speakerBioTitle } from './pageCopy';
 import { eventMapLocation } from './eventMap';
 import { mathText } from './mathText';
-import { createElement, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { createElement, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { type Content, contentSchema } from './content';
 import { SpeakerPortrait, uploadPortrait, type Speaker } from './SpeakerPortrait';
 import EditorWorkspace from './EditorWorkspace';
@@ -12,6 +12,7 @@ import ContentBlocks from './ContentBlocks';
 import { sectionStyleVariables } from './sectionStyle';
 import ParticleField from './ParticleField';
 import ScopeSchedule from './ScopeSchedule';
+import { scheduleEntries, speakerEventId } from './scheduleLinks';
 import CongressLogo from './CongressLogo';
 import { sectionAnchor, visibleSections, navigationSections, type SectionKind } from './sections';
 
@@ -61,20 +62,23 @@ export default function Conference({initial,initialVersion,canEdit,staticMode=fa
  const directionsUrl=data.mapUrl || (mapLocation ? `https://www.google.com/maps/dir/?api=1&destination=${mapQuery}` : '');
  const poster=!data.textLogo && /^FIFA(?:\s*CON)?(?:\s*XXVI)?$/i.test(data.name.trim());
  const visible=visibleSections(data.pageSections);
- const firstContentSection=visible.find(s=>!['portada','datos'].includes(s.kind));
+ const program=visible.find(section=>section.kind==='programa');
+ const entries=useMemo(()=>scheduleEntries(data.days),[data.days]);
  const sectionNumber=(id:string)=>String(visible.filter(s=>!['portada','datos'].includes(s.kind)).findIndex(s=>s.id===id)+1).padStart(2,'0');
  const sectionViews:Partial<Record<SectionKind,ReactElement<{className:string;children:React.ReactNode}>>>={
-  portada:(<section className="hero" id="inicio"><Curves/><div className="hero-grain"/><div className="shell hero-content"><div className="hero-top"><span className="mono edition">{mathText(data.edition)}</span><span className="soon"><i/> {mathText(copy.soon)}</span></div><Edit section="portada"/><h1 className={poster?'poster-wordmark':undefined}>{poster?<CongressLogo/>:/[\\$]/.test(data.name)?mathText(data.name):data.name.split(' ').map((word,i)=><span key={i}>{word}{i<data.name.split(' ').length-1?' ':''}</span>)}</h1><div className="hero-bottom"><div><p className="hero-headline">{mathText(data.headline)}</p><p className="mono hero-activities">{mathText(data.activities)}</p>{firstContentSection&&<a className="button pale" href={`#${sectionAnchor(firstContentSection)}`}>{mathText(copy.heroButton)} <span>↘</span></a>}</div><div className="hero-side"><div className="star" aria-hidden="true">✦</div><p className="hero-date mono">{mathText(data.date)}</p><p className="tagline">{mathText(data.tagline)}</p></div></div></div><div className="hero-foot shell"><span>{mathText(copy.heroFoot)}</span><span>{mathText(copy.explore)}</span></div></section>),
+  portada:(<section className="hero" id="inicio"><Curves/><div className="hero-grain"/><div className="shell hero-content"><div className="hero-top"><span className="mono edition">{mathText(data.edition)}</span>{copy.soon.trim() && <span className="soon"><i/> {mathText(copy.soon)}</span>}</div><Edit section="portada"/><h1 className={poster?'poster-wordmark':undefined}>{poster?<CongressLogo/>:/[\\$]/.test(data.name)?mathText(data.name):data.name.split(' ').map((word,i)=><span key={i}>{word}{i<data.name.split(' ').length-1?' ':''}</span>)}</h1><div className="hero-bottom"><div><p className="hero-headline">{mathText(data.headline)}</p><p className="mono hero-activities">{mathText(data.activities)}</p>{program&&<a className="button pale" href={`#${sectionAnchor(program)}`}>{mathText(copy.heroButton)} <span>↘</span></a>}</div><div className="hero-side"><div className="star" aria-hidden="true">✦</div><p className="hero-date mono">{mathText(data.date)}</p><p className="tagline">{mathText(data.tagline)}</p></div></div></div><div className="hero-foot shell"><span>{mathText(copy.heroFoot)}</span><span>{mathText(copy.explore)}</span></div></section>),
   datos:(<div className="facts shell" id="datos"><div><span>{mathText(copy.when)}</span><strong>{mathText(data.date)}</strong><p className="event-time">{mathText(data.eventTime??'Horario a definir')}</p></div><div><span>{mathText(copy.where)}</span><strong>{mathText(data.venue)}</strong></div><div><span>{mathText(copy.mode)}</span><strong>{mathText(data.modality)}</strong></div></div>),
   encuentro:(<section className="section shell split" id="encuentro"><div>{data.pageSections.find(s=>s.id==='encuentro')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('encuentro')} / {mathText(copy.aboutLabel)}</p>}<h2>{mathText(data.aboutTitle)}</h2><Edit section="encuentro"/></div><div className="about-text"><p className="preserve">{mathText(data.about)}</p><div className="wordmark"><span>{mathText(copy.studentsA)}</span><strong>{mathText(copy.studentsB)}</strong><span className="small-star" aria-hidden="true">✦</span></div></div></section>),
-  programa:(<section className="program-section" id="programa"><div className="shell section"><div className="section-head"><div>{data.pageSections.find(s=>s.id==='programa')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('programa')} / {mathText(copy.agendaLabel)}</p>}<h2>{mathText(data.agendaTitle)}</h2></div><div><p className="note">{mathText(data.agendaNote)}</p><Edit section="programa"/></div></div><ScopeSchedule summaryFont={data.scheduleSummaryFont} copy={copy} frame={data.scopeFrame} days={data.days} showTimes={data.showScheduleTimes}/></div></section>),
-  expositores:(<section className="shell section" id="expositores"><div className="section-head"><div>{data.pageSections.find(s=>s.id==='expositores')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('expositores')} / {mathText(copy.speakersLabel)}</p>}<h2 className="preserve">{mathText(copy.speakersTitle)}</h2></div><div><p className="note">{mathText(data.speakersNote)}</p><Edit section="expositores"/></div></div><div className="speakers">{data.speakers.map((s,i)=><article key={i} className="speaker" style={{textAlign:s.align||'left'}}>
+  programa:(<section className="program-section" id="programa"><div className="shell section"><div className="section-head"><div>{data.pageSections.find(s=>s.id==='programa')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('programa')} / {mathText(copy.agendaLabel)}</p>}<h2>{mathText(data.agendaTitle)}</h2></div><div><p className="note">{mathText(data.agendaNote)}</p><Edit section="programa"/></div></div><ScopeSchedule entries={entries} summaryFont={data.scheduleSummaryFont} copy={copy} frame={data.scopeFrame} days={data.days} showTimes={data.showScheduleTimes}/></div></section>),
+  expositores:(<section className="shell section" id="expositores"><div className="section-head"><div>{data.pageSections.find(s=>s.id==='expositores')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('expositores')} / {mathText(copy.speakersLabel)}</p>}<h2 className="preserve">{mathText(copy.speakersTitle)}</h2></div><div><p className="note">{mathText(data.speakersNote)}</p><Edit section="expositores"/></div></div><div className="speakers" role="region" aria-label="Expositores" tabIndex={0}>{data.speakers.map((s,i)=>{
+    const eventId=program && speakerEventId(entries,s);
+    return <article key={i} className="speaker" style={{textAlign:s.align||'left'}}>
     <div className={`speaker-art art-${i%3}${s.photo?' has-portrait':''}`}>
       {s.photo ? <SpeakerPortrait speaker={s}/> : <><span className="speaker-index mono">{String(i+1).padStart(2,'0')} / {mathText(copy.speakerMark)}</span><div className="orbit"/><span className="speaker-symbol" aria-hidden="true">{['✦','◌','✳'][i%3]}</span></>}
     </div>
     {s.photo&&s.caption&&<small className="speaker-caption">{mathText(s.caption)}</small>}
     <h3>{mathText(s.name)}</h3>
-    {s.talk.trim() && <p className="speaker-talk-title">{mathText(s.talk)}</p>}
+    {s.talk.trim() && <p className="speaker-talk-title">{eventId ? <a href={`#${eventId}`}>{mathText(s.talk)}</a> : mathText(s.talk)}</p>}
     <p>{mathText(s.affiliation)}</p>
     {s.bio?.trim() && (
       <details className="speaker-bio">
@@ -83,7 +87,7 @@ export default function Conference({initial,initialVersion,canEdit,staticMode=fa
       </details>
     )}
     {s.abstract&&<p className="speaker-prose">{mathText(s.abstract)}</p>}
-    </article>)}</div></section>),
+    </article>})}</div></section>),
   participar:(<section className="participation" id="participar"><div className="shell participation-inner"><div>{data.pageSections.find(s=>s.id==='participar')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('participar')} / {mathText(copy.joinLabel)}</p>}<h2>{mathText(data.registrationTitle)}</h2><Edit section="participar"/></div><div><p>{mathText(data.registrationText)}</p>{data.registrationUrl?<a className="button pale" target="_blank" rel="noopener noreferrer" href={data.registrationUrl}>{mathText(data.registrationLabel)} ↗</a>:<span className="pending"><i/> {mathText(copy.pending)}</span>}</div></div></section>),
   informacion:(<section className="shell section information" id="informacion"><div>{data.pageSections.find(s=>s.id==='informacion')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('informacion')} / {mathText(copy.infoLabel)}</p>}<h2>{mathText(copy.infoTitle)}</h2><div className="event-coordinates"><p className="preserve">{mathText(data.date)}</p><p className="preserve">{mathText(data.eventTime??'Horario a definir')}</p></div><h3>{mathText(data.venue)}</h3><p>{mathText(data.address)}</p>{mapLocation && (
     <iframe className="event-map" title={`Mapa del evento · ${data.venue}`}

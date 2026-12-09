@@ -587,3 +587,61 @@ footer{flex-wrap:wrap}
 .site .page-section[data-font-body] .scope-instrument { --program-font: var(--font-body); }
 .site main .page-section[data-font-headings] .scope-detail h3 { font-family: var(--font-headings); }
 .site .page-section[data-font-labels] :is(.scope-case-label,.scope-case-foot,.scope-controls button,.scope-readout,.scope-kind,.scope-pagination button,.scope-small,.scope-status,.scope-measures,.scope-scales,.scope-acquisition-foot) { font-family: var(--font-labels); }
+
+/* Keep the whole portrait visible inside a consistent frame. */
+.speaker .speaker-art {
+  width: min(100%, 15rem);
+  height: auto;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.speaker .speaker-art.has-portrait {
+  width: min(100%, 15rem);
+  background: color-mix(in srgb, var(--line) 35%, var(--bg));
+}
+.speaker-photo { object-fit: contain; }
+.speaker-talk-title a { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
+.speaker-talk-title a:hover { text-decoration-thickness: .13em; }
+.scope-controls .scope-activity-list .scope-activity-arrow { display: none; }
+
+@media (max-width: 650px) {
+  .speakers {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    padding: .25rem .125rem .75rem;
+  }
+  .speakers > .speaker {
+    flex: 0 0 89%;
+    min-width: 0;
+    margin-bottom: 0;
+    scroll-snap-align: start;
+  }
+  .scope-controls .scope-activity-list {
+    display: grid;
+    grid-template-columns: 44px minmax(0,1fr) 44px;
+    align-items: stretch;
+    gap: .5rem;
+    overflow: visible;
+  }
+  .scope-controls .scope-activity-list button { display: none; }
+  .scope-controls .scope-activity-list button[aria-pressed=true] {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: .25rem;
+    padding: .625rem;
+  }
+  .scope-activity-list button[aria-pressed=true] > span:last-child { display: none; }
+  .scope-controls .scope-activity-list .scope-activity-arrow {
+    display: block;
+    min-height: 44px;
+    padding: .25rem;
+    font-size: 1.5rem;
+    text-align: center;
+    border-color: currentColor;
+  }
+  .scope-activity-arrow:disabled { opacity: .4; }
+}

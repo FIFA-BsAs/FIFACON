@@ -1,21 +1,70 @@
 'use client';
 import { fontFamily, type FontId } from './typography';
 import { mathText } from './mathText';
-import {useEffect, useRef, useState, type CSSProperties, type KeyboardEvent} from 'react';
+import {useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent} from 'react';
 import type {Content} from './content';
 import type {scheduleEntries} from './scheduleLinks';
 
 const digits=(n:number)=>String(n).padStart(2,'0');
 const channelColors = ['#f2e96a', '#41d4e2', '#e79adf', '#ffad75', '#a6df8b', '#b9abff', '#ffa2aa', '#85bfef', '#e9c18a', '#86e2c0'];
 
-function signalPath(channel: number, divisions: number, center: number, amplitude: number) {
- const cycles = (4 + channel) * divisions / 10;
- return Array.from({length: 721}, (_, x) => {
-  const phase = x / 720 * cycles * 2 * Math.PI;
-  const sine = Math.sin(phase);
-  const wave = [Math.tanh(6 * sine), sine, 2 / Math.PI * Math.asin(sine)][channel % 3];
-  return (x ? 'L' : 'M') + x + ',' + (center - amplitude * wave).toFixed(2);
- }).join(' ');
+function SignalTrace({channel, divisions, center, amplitude}: {
+ channel: number; divisions: number; center: number; amplitude: number;
+}) {
+ const pathRef = useRef<SVGPathElement>(null);
+ const samples = useMemo(() => {
+  const cycles = (4 + channel) * divisions / 10;
+  return Array.from({length: 721}, (_, x) => {
+   const sine = Math.sin(x / 720 * cycles * 2 * Math.PI);
+   const wave = [Math.tanh(6 * sine), sine, 2 / Math.PI * Math.asin(sine)][channel % 3];
+   return center - amplitude * wave;
+  });
+ }, [channel, divisions, center, amplitude]);
+ const baseline = useMemo(() => samples.map((y, x) =>
+  (x ? 'L' : 'M') + x + ',' + y.toFixed(2)).join(' '), [samples]);
+
+ useEffect(() => {
+  const path = pathRef.current;
+  if (!path) return;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = false;
+  let timer: number | undefined;
+  const noise = new Float32Array(samples.length);
+  function draw() {
+   let left = 0;
+   const points = samples.map((y, x) => {
+    // Short spatial and temporal correlations soften the grain of each acquisition.
+    left = 0.35 * left + 0.65 * (Math.random() * 2 - 1);
+    noise[x] = 0.4 * noise[x] + 0.6 * left;
+    return (x ? 'L' : 'M') + x + ',' + (y + amplitude * 0.055 * noise[x]).toFixed(2);
+   });
+   path?.setAttribute('d', points.join(' '));
+  }
+  function sync() {
+   window.clearInterval(timer);
+   if (visible && !document.hidden && !motion.matches) {
+    draw();
+    timer = window.setInterval(draw, 85);
+   } else {
+    path?.setAttribute('d', baseline);
+   }
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+   visible = entry.isIntersecting;
+   sync();
+  });
+  observer.observe(path.ownerSVGElement!);
+  motion.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  return () => {
+   window.clearInterval(timer);
+   observer.disconnect();
+   motion.removeEventListener('change', sync);
+   document.removeEventListener('visibilitychange', sync);
+  };
+ }, [samples, baseline, amplitude]);
+
+ return <path ref={pathRef} className="scope-signal scope-active-channel" d={baseline}/>;
 }
 
 export default function ScopeSchedule({entries,days,showTimes,frame,copy,summaryFont}:{entries:ReturnType<typeof scheduleEntries>;summaryFont?:FontId;copy:Content['copy'];frame:Content['scopeFrame'];days:Content['days'];showTimes:boolean}){
@@ -50,8 +99,6 @@ export default function ScopeSchedule({entries,days,showTimes,frame,copy,summary
  const abstractFont=summaryFont ?? selected?.summaryFont;
  const channelName = copy.channel + (dayIndex + 1);
  const channelStyle = {'--channel-color': channelColors[dayIndex]} as CSSProperties;
- const trace = signalPath(dayIndex, 10, 125, 62.5);
- const overview = signalPath(dayIndex, 50, 23, 14);
  return <div className="scope-instrument" role="region" aria-label="Cronograma interactivo del congreso">
   <div className="scope-case-label"><span><b>{mathText(frame.brand)}</b> {mathText(frame.model)}</span><span>{mathText(frame.header)} <i aria-hidden="true"/></span></div>
   <div className="scope-console">
@@ -61,13 +108,13 @@ export default function ScopeSchedule({entries,days,showTimes,frame,copy,summary
 
    <div className="scope-acquisition" aria-hidden="true">
     <div className="scope-plots">
-     <div className="scope-overview"><span>{mathText(copy.overview)}</span><svg viewBox="0 0 720 46" preserveAspectRatio="none"><path className="scope-selection-window" d="M280 0H440V46H280Z"/><path className="scope-active-channel scope-signal" d={overview}/></svg></div>
+     <div className="scope-overview"><span>{mathText(copy.overview)}</span><svg viewBox="0 0 720 46" preserveAspectRatio="none"><path className="scope-selection-window" d="M280 0H440V46H280Z"/><SignalTrace channel={dayIndex} divisions={50} center={23} amplitude={14}/></svg></div>
      <div className="scope-graticule"><svg viewBox="0 0 720 250" preserveAspectRatio="none">
       <g className="scope-grid">{Array.from({length:11},(_,i)=><path key={`v${i}`} d={`M${i*72} 0V250`}/>)}{Array.from({length:9},(_,i)=><path key={`h${i}`} d={`M0 ${i*31.25}H720`}/>)}</g>
       <path className="scope-axis" d="M0 125H720 M360 0V250"/>
       <g className="scope-ticks">{Array.from({length:51},(_,i)=><path key={i} d={`M${i*14.4} 122V128`}/>)}{Array.from({length:41},(_,i)=><path key={i} d={`M357 ${i*6.25}H363`}/>)}</g>
       <path className="scope-cursor" d="M300 0V250"/>
-      <path className="scope-signal scope-active-channel" d={trace}/>
+      <SignalTrace channel={dayIndex} divisions={10} center={125} amplitude={62.5}/>
       <path className="scope-trigger-marker" d="M292 1H308L300 11Z"/>
      </svg><span className="scope-trigger-tag">{mathText(copy.marker)}</span><span className="scope-zero scope-active-channel">{dayIndex+1}▸</span><div key={dayIndex} className="scope-sweep"/></div>
      <div className="scope-scales"><span className="scope-active-channel"><b>{mathText(channelName)}</b> {mathText(copy.vdiv)}</span><span>{mathText(copy.tdiv)}</span></div>

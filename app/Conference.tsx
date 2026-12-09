@@ -57,6 +57,7 @@ export default function Conference({initial,initialVersion,canEdit,staticMode=fa
  function endEditing(){if(uploading)return;if(dirty){setDiscard(true);return}setEditing(false);setPanel(null);setError('');setMessage('')}
  const Edit=({section}:{section:string})=>editing?<button className="section-edit" onClick={()=>setPanel(`section/${section}/content`)}>Editar {data.pageSections.find(s=>s.id===section)?.title.toLowerCase()||'sección'} ↗</button>:null;
  const copy=data.copy;
+ const eventHours=(data.eventTime ?? 'Horario a definir').split(/\s+·\s+|\r?\n/).map(line=>line.trim()).filter(Boolean);
  const mapLocation=eventMapLocation(data);
  const mapQuery=encodeURIComponent(mapLocation);
  const directionsUrl=data.mapUrl || (mapLocation ? `https://www.google.com/maps/dir/?api=1&destination=${mapQuery}` : '');
@@ -89,7 +90,17 @@ export default function Conference({initial,initialVersion,canEdit,staticMode=fa
     {s.abstract&&<p className="speaker-prose">{mathText(s.abstract)}</p>}
     </article>})}</div></section>),
   participar:(<section className="participation" id="participar"><div className="shell participation-inner"><div>{data.pageSections.find(s=>s.id==='participar')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('participar')} / {mathText(copy.joinLabel)}</p>}<h2>{mathText(data.registrationTitle)}</h2><Edit section="participar"/></div><div><p>{mathText(data.registrationText)}</p>{data.registrationUrl?<a className="button pale" target="_blank" rel="noopener noreferrer" href={data.registrationUrl}>{mathText(data.registrationLabel)} ↗</a>:<span className="pending"><i/> {mathText(copy.pending)}</span>}</div></div></section>),
-  informacion:(<section className="shell section information" id="informacion"><div>{data.pageSections.find(s=>s.id==='informacion')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('informacion')} / {mathText(copy.infoLabel)}</p>}<h2>{mathText(copy.infoTitle)}</h2><div className="event-coordinates"><p className="preserve">{mathText(data.date)}</p><p className="preserve">{mathText(data.eventTime??'Horario a definir')}</p></div><h3>{mathText(data.venue)}</h3><p>{mathText(data.address)}</p>{mapLocation && (
+  informacion:(<section className="shell section information" id="informacion"><div>{data.pageSections.find(s=>s.id==='informacion')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('informacion')} / {mathText(copy.infoLabel)}</p>}<h2>{mathText(copy.infoTitle)}</h2>
+    <div className="event-coordinates">
+      <h3>{mathText(copy.when)}</h3>
+      {data.date && <p className="coordinate-primary">{mathText(data.date)}</p>}
+      {eventHours.length>0 && <ul className="coordinate-hours">{eventHours.map((line,i)=><li key={i}>{mathText(line)}</li>)}</ul>}
+    </div>
+    <div className="event-coordinates">
+      <h3>{mathText(copy.where)}</h3>
+      {data.address && <p className="coordinate-primary preserve">{mathText(data.address)}</p>}
+      {data.venue && <p>{mathText(data.venue)}</p>}
+    </div>{mapLocation && (
     <iframe className="event-map" title={`Mapa del evento · ${data.venue}`}
       src={`https://www.google.com/maps?q=${mapQuery}&z=17&hl=es&output=embed`}
       loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />

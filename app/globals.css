@@ -491,23 +491,32 @@ footer{flex-wrap:wrap}
 }
 .event-coordinates {
   display: grid;
-  gap: .35rem;
-  margin: 1.5rem 0;
+  gap: .45rem;
+  margin-block: 1.5rem;
   padding-inline-start: 1rem;
   border-inline-start: .25rem solid var(--aqua);
 }
-.information .event-coordinates p {
+.information .event-coordinates h3 {
+  margin: 0 0 .2rem;
+  color: var(--aqua);
+  font: 650 .95rem/1.3 var(--font-labels, monospace);
+  letter-spacing: .065em;
+}
+.information .event-coordinates p,
+.coordinate-hours {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-headings, Arial, sans-serif);
-  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
-  font-weight: 650;
-  line-height: 1.25;
+  font-size: clamp(1.1rem, 1rem + .6vw, 1.4rem);
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.information .event-coordinates p:first-child {
-  font-size: clamp(1.625rem, 1.25rem + 1.5vw, 2.375rem);
-  font-weight: 750;
+.information .event-coordinates .coordinate-primary {
+  font: 700 clamp(1.5rem, 1.3rem + 1vw, 2rem)/1.2 var(--font-headings, sans-serif);
+}
+.coordinate-hours {
+  list-style: none;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
 }
 .facts .event-time{font-size:16px;margin:8px 0 0;color:var(--muted)}
 

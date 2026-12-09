@@ -1,4 +1,5 @@
 'use client';
+import { fontFamily, type FontId } from './typography';
 import { mathText } from './mathText';
 import {useRef, useState, type CSSProperties, type KeyboardEvent} from 'react';
 import type {Content} from './content';
@@ -16,13 +17,14 @@ function signalPath(channel: number, divisions: number, center: number, amplitud
  }).join(' ');
 }
 
-export default function ScopeSchedule({days,showTimes,frame,copy}:{copy:Content['copy'];frame:Content['scopeFrame'];days:Content['days'];showTimes:boolean}){
+export default function ScopeSchedule({days,showTimes,frame,copy,summaryFont}:{summaryFont?:FontId;copy:Content['copy'];frame:Content['scopeFrame'];days:Content['days'];showTimes:boolean}){
  const [day,setDay]=useState(0),[activity,setActivity]=useState(0);
  const options=useRef<(HTMLButtonElement|null)[]>([]);
  const dayIndex=Math.min(day,days.length-1),current=days[dayIndex];
  const sessions=current?.sessions||[],index=Math.min(activity,Math.max(0,sessions.length-1)),selected=sessions[index];
  function selectDay(next:number){setDay(next);setActivity(0)}
  function keyboard(e:KeyboardEvent<HTMLButtonElement>,i:number){let next=i;if(e.key==='ArrowDown')next=(i+1)%sessions.length;else if(e.key==='ArrowUp')next=(i-1+sessions.length)%sessions.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=sessions.length-1;else return;e.preventDefault();setActivity(next);options.current[next]?.focus();}
+ const abstractFont=summaryFont ?? selected?.summaryFont;
  const channelName = copy.channel + (dayIndex + 1);
  const channelStyle = {'--channel-color': channelColors[dayIndex]} as CSSProperties;
  const trace = signalPath(dayIndex, 10, 125, 62.5);
@@ -51,7 +53,22 @@ export default function ScopeSchedule({days,showTimes,frame,copy}:{copy:Content[
     <div className="scope-acquisition-foot"><span>{mathText(copy.zero)}</span><span>{mathText(channelName)} {mathText(copy.level)}</span><span>{mathText(copy.sim)}</span></div>
    </div>
    </div>
-    <div className="scope-detail" id="scope-detail" aria-live="polite" aria-atomic="true"><div className="scope-readout"><span>{mathText(selected?copy.act + ' ' + digits(index+1):copy.wait)}</span><span>{showTimes&&selected?.time?<time>{mathText(selected.time)}</time>:mathText(copy.noTime)}</span></div>{selected?<><p className="scope-kind">{mathText(selected.type||copy.noKind)}</p><h3>{mathText(selected.title||copy.noTitle)}</h3><p className="scope-description">{mathText(selected.description||copy.noDesc)}</p></>:<><h3>{mathText(copy.emptyTitle)}</h3><p className="scope-description">{mathText(copy.emptyDesc)}</p></>}</div>
+    <div className="scope-detail" id="scope-detail" aria-live="polite" aria-atomic="true"><div className="scope-readout"><span>{mathText(selected?copy.act + ' ' + digits(index+1):copy.wait)}</span><span>{showTimes&&selected?.time?<time>{mathText(selected.time)}</time>:mathText(copy.noTime)}</span></div>{selected?<><p className="scope-kind">{mathText(selected.type||copy.noKind)}</p><h3>{mathText(selected.title||copy.noTitle)}</h3>{selected.author?.trim() && <p className="scope-author">{mathText(selected.author)}</p>}
+     <div className="scope-abstract" lang="es" style={{
+       fontFamily: abstractFont && abstractFont !== 'original' ? fontFamily(abstractFont,'body') : 'var(--font-body)',
+       fontSize: ((selected.summarySize ?? 18) / 16) + 'rem',
+     }}>
+      {(selected.description.trim() || (!selected.contributions?.length && copy.noDesc) || '').split(/\n\s*\n/).filter(Boolean).map((paragraph,i)=>
+       <p key={i} className="scope-description">{mathText(paragraph)}</p>)}
+      {selected.contributions?.map((item,i)=>
+       <details className="scope-contribution" key={dayIndex + '/' + index + '/' + i}>
+        <summary>
+         {showTimes && item.time && <time>{item.time}</time>}
+         <span><strong>{mathText(item.title)}</strong><span className="scope-contributor">{mathText(item.author)}</span></span>
+        </summary>
+        {item.description.split(/\n\s*\n/).map((paragraph,j)=><p key={j} className="scope-description">{mathText(paragraph)}</p>)}
+       </details>)}
+     </div></>:<><h3>{mathText(copy.emptyTitle)}</h3><p className="scope-description">{mathText(copy.emptyDesc)}</p></>}</div>
    <div className="scope-bottom"><span className="scope-small">{mathText(current?.label)} <b>/</b> {sessions.length?`${digits(index+1)} ${mathText(copy.countOf)} ${digits(sessions.length)}`:copy.noActivities}</span><div className="scope-pagination" role="group" aria-label="Recorrer actividades"><button type="button" disabled={!selected||index===0} onClick={()=>setActivity(index-1)}>{mathText(copy.prev)}</button><button type="button" disabled={!selected||index===sessions.length-1} onClick={()=>setActivity(index+1)}>{mathText(copy.next)}</button></div></div>
   </div>
   <aside className="scope-controls" aria-label="Botonera del programa">

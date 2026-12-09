@@ -7,8 +7,8 @@ export type EditorNode = {id:string;label:string;description?:string;hidden?:boo
 export const sectionCopy: Record<SectionKind,CopyKey[]> = {
  portada:['soon','heroButton','explore'],datos:['when','where','mode'],
  encuentro:['aboutLabel','studentsA','studentsB'],
- programa:['agendaLabel'],expositores:['speakersLabel','speakersTitle','speakerMark'],
- participar:['joinLabel','pending'],informacion:['infoLabel','infoTitle','map','contact','noEmail','faq'],custom:[],
+ programa:['agendaLabel'],expositores:['speakersLabel','speakersTitle','speakerMark','speakerBioTemplate'],
+ participar:['joinLabel','pending'],informacion:['infoLabel','infoTitle','map','campusMap','faq'],custom:[],
 };
 export const appearanceCopy:CopyKey[]=['on','off','pause','resume'];
 export const sharedCopy:CopyKey[]=['tabTitle','siteDescription','suffix','menu','login','back','flyer','heroFoot','customMark','customTitle','customLink'];
@@ -24,7 +24,7 @@ export function editorTree(data:Content):EditorNode {
   ]},
   {id:'sections',label:'Secciones de la página',description:'Creá secciones y organizá el orden en que se ven.',children:data.pageSections.map(section=>{
    const prefix=`section/${section.id}`;
-   const children:EditorNode[]=[{id:`${prefix}/style`,label:'Estética',description:'Fondo, colores, espaciado, ancho y bordes de esta sección.'},{id:`${prefix}/settings`,label:'Visibilidad, orden y menú',description:'Controlá dónde aparece esta sección.'},{id:`${prefix}/content`,label:'Contenido y textos',description:'Editá el contenido propio de esta sección.'}];
+   const children:EditorNode[]=[{id:`${prefix}/typography`,label:'Tipografía',description:section.kind==='programa'?'Fuentes de esta sección y de todos los resúmenes del cronograma.':'Fuentes de títulos, texto y etiquetas de esta sección.'},{id:`${prefix}/style`,label:'Estética',description:'Fondo, colores, espaciado, ancho y bordes de esta sección.'},{id:`${prefix}/settings`,label:'Visibilidad, orden y menú',description:'Controlá dónde aparece esta sección.'},{id:`${prefix}/content`,label:'Contenido y textos',description:'Editá el contenido propio de esta sección.'}];
    if(section.kind==='programa'){
     children.push({id:`${prefix}/scope`,label:'Osciloscopio',description:'Textos del marco y del display.'});
     children.push({id:`${prefix}/activity-copy`,label:'Etiquetas del programa',description:'Botones, contadores y mensajes del cronograma.'});

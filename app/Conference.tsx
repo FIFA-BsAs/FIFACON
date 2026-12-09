@@ -1,11 +1,13 @@
 'use client';
+import { speakerBioTitle } from './pageCopy';
+import { eventMapLocation } from './eventMap';
 import { mathText } from './mathText';
 import { createElement, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { type Content, contentSchema } from './content';
 import { SpeakerPortrait, uploadPortrait, type Speaker } from './SpeakerPortrait';
 import EditorWorkspace from './EditorWorkspace';
 import ThemeToggle from './ThemeToggle';
-import { fontFamily } from './typography';
+import { fontFamily, sectionTypographyVariables } from './typography';
 import ContentBlocks from './ContentBlocks';
 import { sectionStyleVariables } from './sectionStyle';
 import ParticleField from './ParticleField';
@@ -54,6 +56,9 @@ export default function Conference({initial,initialVersion,canEdit,staticMode=fa
  function endEditing(){if(uploading)return;if(dirty){setDiscard(true);return}setEditing(false);setPanel(null);setError('');setMessage('')}
  const Edit=({section}:{section:string})=>editing?<button className="section-edit" onClick={()=>setPanel(`section/${section}/content`)}>Editar {data.pageSections.find(s=>s.id===section)?.title.toLowerCase()||'sección'} ↗</button>:null;
  const copy=data.copy;
+ const mapLocation=eventMapLocation(data);
+ const mapQuery=encodeURIComponent(mapLocation);
+ const directionsUrl=data.mapUrl || (mapLocation ? `https://www.google.com/maps/dir/?api=1&destination=${mapQuery}` : '');
  const poster=!data.textLogo && /^FIFA(?:\s*CON)?(?:\s*XXVI)?$/i.test(data.name.trim());
  const visible=visibleSections(data.pageSections);
  const firstContentSection=visible.find(s=>!['portada','datos'].includes(s.kind));
@@ -62,18 +67,29 @@ export default function Conference({initial,initialVersion,canEdit,staticMode=fa
   portada:(<section className="hero" id="inicio"><Curves/><div className="hero-grain"/><div className="shell hero-content"><div className="hero-top"><span className="mono edition">{mathText(data.edition)}</span><span className="soon"><i/> {mathText(copy.soon)}</span></div><Edit section="portada"/><h1 className={poster?'poster-wordmark':undefined}>{poster?<CongressLogo/>:/[\\$]/.test(data.name)?mathText(data.name):data.name.split(' ').map((word,i)=><span key={i}>{word}{i<data.name.split(' ').length-1?' ':''}</span>)}</h1><div className="hero-bottom"><div><p className="hero-headline">{mathText(data.headline)}</p><p className="mono hero-activities">{mathText(data.activities)}</p>{firstContentSection&&<a className="button pale" href={`#${sectionAnchor(firstContentSection)}`}>{mathText(copy.heroButton)} <span>↘</span></a>}</div><div className="hero-side"><div className="star" aria-hidden="true">✦</div><p className="hero-date mono">{mathText(data.date)}</p><p className="tagline">{mathText(data.tagline)}</p></div></div></div><div className="hero-foot shell"><span>{mathText(copy.heroFoot)}</span><span>{mathText(copy.explore)}</span></div></section>),
   datos:(<div className="facts shell" id="datos"><div><span>{mathText(copy.when)}</span><strong>{mathText(data.date)}</strong><p className="event-time">{mathText(data.eventTime??'Horario a definir')}</p></div><div><span>{mathText(copy.where)}</span><strong>{mathText(data.venue)}</strong></div><div><span>{mathText(copy.mode)}</span><strong>{mathText(data.modality)}</strong></div></div>),
   encuentro:(<section className="section shell split" id="encuentro"><div>{data.pageSections.find(s=>s.id==='encuentro')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('encuentro')} / {mathText(copy.aboutLabel)}</p>}<h2>{mathText(data.aboutTitle)}</h2><Edit section="encuentro"/></div><div className="about-text"><p className="preserve">{mathText(data.about)}</p><div className="wordmark"><span>{mathText(copy.studentsA)}</span><strong>{mathText(copy.studentsB)}</strong><span className="small-star" aria-hidden="true">✦</span></div></div></section>),
-  programa:(<section className="program-section" id="programa"><div className="shell section"><div className="section-head"><div>{data.pageSections.find(s=>s.id==='programa')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('programa')} / {mathText(copy.agendaLabel)}</p>}<h2>{mathText(data.agendaTitle)}</h2></div><div><p className="note">{mathText(data.agendaNote)}</p><Edit section="programa"/></div></div><ScopeSchedule copy={copy} frame={data.scopeFrame} days={data.days} showTimes={data.showScheduleTimes}/></div></section>),
+  programa:(<section className="program-section" id="programa"><div className="shell section"><div className="section-head"><div>{data.pageSections.find(s=>s.id==='programa')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('programa')} / {mathText(copy.agendaLabel)}</p>}<h2>{mathText(data.agendaTitle)}</h2></div><div><p className="note">{mathText(data.agendaNote)}</p><Edit section="programa"/></div></div><ScopeSchedule summaryFont={data.scheduleSummaryFont} copy={copy} frame={data.scopeFrame} days={data.days} showTimes={data.showScheduleTimes}/></div></section>),
   expositores:(<section className="shell section" id="expositores"><div className="section-head"><div>{data.pageSections.find(s=>s.id==='expositores')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('expositores')} / {mathText(copy.speakersLabel)}</p>}<h2 className="preserve">{mathText(copy.speakersTitle)}</h2></div><div><p className="note">{mathText(data.speakersNote)}</p><Edit section="expositores"/></div></div><div className="speakers">{data.speakers.map((s,i)=><article key={i} className="speaker" style={{textAlign:s.align||'left'}}>
     <div className={`speaker-art art-${i%3}${s.photo?' has-portrait':''}`}>
       {s.photo ? <SpeakerPortrait speaker={s}/> : <><span className="speaker-index mono">{String(i+1).padStart(2,'0')} / {mathText(copy.speakerMark)}</span><div className="orbit"/><span className="speaker-symbol" aria-hidden="true">{['✦','◌','✳'][i%3]}</span></>}
     </div>
     {s.photo&&s.caption&&<small className="speaker-caption">{mathText(s.caption)}</small>}
-    <h3>{mathText(s.name)}</h3><span className="talk">{mathText(s.talk)}</span><p>{mathText(s.affiliation)}</p>
-    {s.bio&&<p className="speaker-prose">{mathText(s.bio)}</p>}
+    <h3>{mathText(s.name)}</h3>
+    {s.talk.trim() && <p className="speaker-talk-title">{mathText(s.talk)}</p>}
+    <p>{mathText(s.affiliation)}</p>
+    {s.bio?.trim() && (
+      <details className="speaker-bio">
+        <summary>{mathText(s.bioTitle?.trim() || speakerBioTitle(s.name, copy.speakerBioTemplate))}</summary>
+        <p className="speaker-prose">{mathText(s.bio)}</p>
+      </details>
+    )}
     {s.abstract&&<p className="speaker-prose">{mathText(s.abstract)}</p>}
     </article>)}</div></section>),
   participar:(<section className="participation" id="participar"><div className="shell participation-inner"><div>{data.pageSections.find(s=>s.id==='participar')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('participar')} / {mathText(copy.joinLabel)}</p>}<h2>{mathText(data.registrationTitle)}</h2><Edit section="participar"/></div><div><p>{mathText(data.registrationText)}</p>{data.registrationUrl?<a className="button pale" target="_blank" rel="noopener noreferrer" href={data.registrationUrl}>{mathText(data.registrationLabel)} ↗</a>:<span className="pending"><i/> {mathText(copy.pending)}</span>}</div></div></section>),
-  informacion:(<section className="shell section information" id="informacion"><div>{data.pageSections.find(s=>s.id==='informacion')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('informacion')} / {mathText(copy.infoLabel)}</p>}<h2>{mathText(copy.infoTitle)}</h2><div className="event-coordinates"><p className="preserve">{mathText(data.date)}</p><p className="preserve">{mathText(data.eventTime??'Horario a definir')}</p></div><h3>{mathText(data.venue)}</h3><p>{mathText(data.address)}</p>{data.mapUrl&&<a className="text-link" href={data.mapUrl} target="_blank" rel="noopener noreferrer">{mathText(copy.map)}</a>}<div className="contact"><span className="eyebrow">{mathText(copy.contact)}</span>{data.email?<a href={`mailto:${data.email}`}>{data.email}</a>:<p>{mathText(copy.noEmail)}</p>}</div><Edit section="informacion"/></div><div className="faq"><h3>{mathText(copy.faq)}</h3>{data.faqs.map((f,i)=><details key={i}><summary>{mathText(f.question)}<span>+</span></summary><p>{mathText(f.answer)}</p></details>)}</div></section>)
+  informacion:(<section className="shell section information" id="informacion"><div>{data.pageSections.find(s=>s.id==='informacion')?.showLabel!==false&&<p className="eyebrow">{sectionNumber('informacion')} / {mathText(copy.infoLabel)}</p>}<h2>{mathText(copy.infoTitle)}</h2><div className="event-coordinates"><p className="preserve">{mathText(data.date)}</p><p className="preserve">{mathText(data.eventTime??'Horario a definir')}</p></div><h3>{mathText(data.venue)}</h3><p>{mathText(data.address)}</p>{mapLocation && (
+    <iframe className="event-map" title={`Mapa del evento · ${data.venue}`}
+      src={`https://www.google.com/maps?q=${mapQuery}&z=17&hl=es&output=embed`}
+      loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+  )}{directionsUrl&&<a className="text-link" href={directionsUrl} target="_blank" rel="noopener noreferrer">{mathText(copy.map)}</a>}<Edit section="informacion"/></div><div className="faq"><h3>{mathText(copy.faq)}</h3>{data.faqs.map((f,i)=><details key={i}><summary>{mathText(f.question)}<span>+</span></summary><p>{mathText(f.answer)}</p></details>)}</div></section>)
  };
  return <div className={editing?'site is-editing':'site'} data-heading-font={data.typography.headings} style={{'--font-headings':fontFamily(data.typography.headings,'headings'),'--font-display':fontFamily(data.typography.headings,'display'),'--font-body':fontFamily(data.typography.body,'body'),'--font-labels':fontFamily(data.typography.labels,'labels')} as CSSProperties}>
   <ThemeToggle copy={copy}/><div className="team-bar"><div className="shell"><span>{mathText(copy.heroFoot)}</span>{canEdit?<button disabled={uploading} onClick={()=>{if(editing)endEditing();else{setEditing(true);setPanel('page');setMessage('')}}}>{editing?'Salir de edición':'Editar página'} <span aria-hidden="true">↗</span></button>:staticMode?null:<a href="/signin-with-chatgpt?return_to=%2F" target="_top">{mathText(copy.login)}</a>}</div></div>
@@ -86,10 +102,16 @@ export default function Conference({initial,initialVersion,canEdit,staticMode=fa
     const appearance=section.appearance;
     const native=sectionViews[section.kind];
     const blocks=<div className="shell section-attached"><ContentBlocks blocks={section.blocks||[]}/></div>;
-    return <section className={`page-section section-surface surface-${section.kind}`} key={section.id} id={sectionAnchor(section)} data-layout={section.layout||'original'} data-native-layout={section.nativeLayout||'original'} data-skin={appearance?.skin||'original'} data-spacing={appearance?.spacing||'original'} data-width={appearance?.width||'original'} data-border={appearance?.border||'original'} style={{...sectionStyleVariables(appearance),'--block-gap':`${section.blockGap??24}px`} as CSSProperties}>
+    return <section className={`page-section section-surface surface-${section.kind}`} key={section.id} id={sectionAnchor(section)} data-layout={section.layout||'original'} data-native-layout={section.nativeLayout||'original'} data-skin={appearance?.skin||'original'} data-spacing={appearance?.spacing||'original'} data-width={appearance?.width||'original'} data-border={appearance?.border||'original'} data-font-body={section.typography?.body} data-font-headings={section.typography?.headings} data-font-labels={section.typography?.labels} style={{...sectionStyleVariables(appearance),...sectionTypographyVariables(section.typography),'--block-gap':`${section.blockGap??24}px`} as CSSProperties}>
      {section.blocksPosition==='before'&&blocks}
      {section.kind==='custom'?<div className="shell section custom-section section-native"><div>{section.showLabel!==false&&<p className="eyebrow">{sectionNumber(section.id)} / {mathText(section.navLabel||copy.customMark)}</p>}<h2>{mathText(section.title||copy.customTitle)}</h2><Edit section={section.id}/></div><div><p className="preserve custom-section-body">{mathText(section.body)}</p>{section.linkUrl&&<a className="button pale custom-section-link" href={section.linkUrl} target="_blank" rel="noopener noreferrer">{mathText(section.linkLabel||copy.customLink)} ↗</a>}</div></div>:native&&createElement('div',{className:`section-native ${native.props.className}`},native.props.children)}
      {section.blocksPosition!=='before'&&blocks}
+     {section.kind==='informacion' && (
+       <a className="campus-map-link" href="https://miexactas.com/" target="_blank" rel="noopener noreferrer">
+         <span>{mathText(copy.campusMap)}</span>
+         <span className="campus-map-target">Nueva pestaña <span aria-hidden="true">↗</span></span>
+       </a>
+     )}
     </section>;
    })}
    {visible.length===0&&editing&&<div className="shell section"><p>No hay secciones visibles.</p><button className="section-edit" onClick={()=>setPanel('sections')}>Gestionar secciones</button></div>}

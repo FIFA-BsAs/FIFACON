@@ -23,6 +23,6 @@ export default function TypographyEditor({value,onChange}:{value:Typography;onCh
       <p style={{fontFamily:fontFamily(value.body,'body')}}>Un encuentro para compartir física, intercambiar ideas y construir conocimiento en comunidad.</p>
     </div>
     <button className="add" type="button" onClick={()=>onChange({...defaultTypography})}>Restaurar las fuentes originales</button>
-    <p className="field-hint font-availability">Las fuentes dependen del dispositivo. Palatino usa Palatino o Palatino Linotype si está instalada; si no, se muestra Book Antiqua o Georgia.</p>
+    <p className="field-hint font-availability">Las opciones «web» vienen incluidas en la página y se ven iguales en computadora y celular. Las demás usan las fuentes disponibles en cada dispositivo.</p>
   </div>;
 }

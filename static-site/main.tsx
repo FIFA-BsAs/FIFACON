@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import Conference from '../app/Conference';
 import {contentSchema} from '../app/content';
 import '../app/globals.css';
+import '../app/web-fonts.css';
 import 'katex/dist/katex.min.css';
 (globalThis as typeof globalThis & {FIFACON_STATIC?:boolean}).FIFACON_STATIC=true;
 // Always request the current publication, including through intermediary caches.

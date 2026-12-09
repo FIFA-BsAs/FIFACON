@@ -28,14 +28,14 @@ export const copyFields = {
   agendaLabel: ["Encuentro, programa y expositores","Rótulo del programa","PROGRAMA"],
   speakersLabel: ["Encuentro, programa y expositores","Rótulo de expositores","EXPOSITORES"],
   speakersTitle: ["Encuentro, programa y expositores","Título de expositores","Voces que expanden\nel universo."],
+  speakerBioTemplate: ["Encuentro, programa y expositores","Título por defecto del desplegable ({nombre} se reemplaza automáticamente)","Más información sobre {nombre}"],
   speakerMark: ["Encuentro, programa y expositores","Leyenda de las tarjetas","FIFA CON"],
   joinLabel: ["Participación e información","Rótulo de participación","PARTICIPAR"],
   pending: ["Participación e información","Inscripción sin enlace","Inscripción próximamente"],
   infoLabel: ["Participación e información","Rótulo de información","NOS ENCONTRAMOS"],
   infoTitle: ["Participación e información","Título de información","Las coordenadas."],
+  campusMap: ["Participación e información","Acceso al plano interactivo del campus","Explorar el mapa de Ciudad Universitaria en Mi Exactas"],
   map: ["Participación e información","Enlace al mapa","Cómo llegar ↗"],
-  contact: ["Participación e información","Etiqueta de contacto","CONTACTO"],
-  noEmail: ["Participación e información","Aviso sin correo","Correo de la organización por confirmar"],
   faq: ["Participación e información","Título de preguntas frecuentes","Antes de venir"],
   act: ["Cronograma · actividades","Etiqueta de actividad","ACTIVIDAD"],
   wait: ["Cronograma · actividades","Estado de espera","EN ESPERA"],
@@ -70,4 +70,16 @@ export type PageCopy = Record<CopyKey, string>;
 export const copyKeys = Object.keys(copyFields) as CopyKey[];
 export const defaultCopy = Object.fromEntries(copyKeys.map(key => [key, copyFields[key][2]])) as PageCopy;
 const shape = Object.fromEntries(copyKeys.map(key => [key, z.string().max(500).default(defaultCopy[key])])) as Record<CopyKey, z.ZodDefault<z.ZodString>>;
-export const pageCopySchema = z.object(shape).default(defaultCopy);
+export const pageCopySchema = z.preprocess(value => {
+  if (value && typeof value === 'object' && !('speakerBioTemplate' in value) && 'speakerBioLabel' in value) {
+    const previous = value.speakerBioLabel;
+    if (typeof previous === 'string' && previous.trim() && previous !== 'Biografía') {
+      return { ...value, speakerBioTemplate: previous };
+    }
+  }
+  return value;
+}, z.object(shape).default(defaultCopy));
+
+export function speakerBioTitle(name: string, template: string) {
+  return (template.trim() || defaultCopy.speakerBioTemplate).replaceAll('{nombre}', () => name.trim() || 'el charlista');
+}

@@ -1,18 +1,21 @@
 'use client';
 import { useRef, useState, type ReactNode } from 'react';
 import type { Content } from './content';
+import { eventMapLocation } from './eventMap';
 import { builtInSections, type PageSection } from './sections';
-import { copyFields, type CopyKey } from './pageCopy';
+import { speakerBioTitle, copyFields, type CopyKey } from './pageCopy';
 import { appearanceCopy, sharedCopy, scopeCopy, activityCopy, sectionCopy, editorTree, resolveEditorPath, type EditorNode } from './editorTree';
 import EditorTree from './EditorTree';
 import SectionStyleEditor from './SectionStyleEditor';
 import TypographyEditor from './TypographyEditor';
+import SectionTypographyEditor from './SectionTypographyEditor';
+import { fontFamily, fontOptions, type FontId } from './typography';
 import BlockEditor from './BlockEditor';
 import { SpeakerPortrait, type Speaker } from './SpeakerPortrait';
 
 type Props={uploadFlyer?:(file:File)=>void;data:Content;initialSelection:string;disabled:boolean;update:(fn:(next:Content)=>void)=>void;uploadSpeaker:(index:number,file:File)=>void;uploadBlock:(sectionId:string,blockId:string,file:File)=>void};
-function Input({label,value,onChange,multiline=false,max=250,type='text'}:{label:string;value:string;onChange:(v:string)=>void;multiline?:boolean;max?:number;type?:string}){
- return <label className="field"><span>{label}</span>{multiline?<textarea rows={4} maxLength={max} value={value} onChange={e=>onChange(e.target.value)}/>:<input type={type} maxLength={max} value={value} onChange={e=>onChange(e.target.value)}/>}</label>;
+function Input({label,value,onChange,multiline=false,max=250,type='text',placeholder}:{placeholder?:string;label:string;value:string;onChange:(v:string)=>void;multiline?:boolean;max?:number;type?:string}){
+ return <label className="field"><span>{label}</span>{multiline?<textarea rows={4} maxLength={max} value={value} onChange={e=>onChange(e.target.value)}/>:<input type={type} placeholder={placeholder} maxLength={max} value={value} onChange={e=>onChange(e.target.value)}/>}</label>;
 }
 function Check({label,value,onChange}:{label:string;value:boolean;onChange:(v:boolean)=>void}){return <label className="setting-check"><input type="checkbox" checked={value} onChange={e=>onChange(e.target.checked)}/><span>{label}</span></label>;}
 function DeleteAction({label,onDelete}:{label:string;onDelete:()=>void}){
@@ -57,6 +60,20 @@ export default function EditorWorkspace({data,initialSelection,disabled,update,u
    <DeleteAction key={id} label="esta sección y sus bloques" onDelete={()=>{setRemoved({section:structuredClone(section),index});set('pageSections',data.pageSections.filter(s=>s.id!==section.id));go('sections')}}/>
   </>;
  }
+ if(section&&route[2]==='typography')body=<>
+  <SectionTypographyEditor value={section.typography} inherited={data.typography} onChange={typography=>patchSection({typography})}/>
+  {section.kind==='programa'&&<>
+   <h4 className="editor-subheading">Todos los resúmenes del cronograma</h4>
+   <label className="field"><span>Fuente de todos los resúmenes</span>
+    <select value={data.scheduleSummaryFont??''} onChange={e=>set('scheduleSummaryFont',e.target.value?e.target.value as FontId:undefined)}>
+     <option value="">Conservar ajustes anteriores</option>
+     {fontOptions.map(font=><option key={font.id} value={font.id}>{font.id==='original'?'Heredar del texto de esta sección':font.label}</option>)}
+    </select>
+   </label>
+   <p className="field-hint">Elegí una fuente para todos los resúmenes, en todas las jornadas, incluidas las presentaciones agrupadas y las actividades nuevas. Esta opción reemplaza las fuentes individuales anteriores mientras esté seleccionada.</p>
+   <p className="font-sample" style={{fontFamily:fontFamily(data.scheduleSummaryFont&&data.scheduleSummaryFont!=='original'?data.scheduleSummaryFont:section.typography?.body??data.typography.body,'body')}}>Un encuentro para compartir física y nuevas preguntas.</p>
+  </>}
+ </>;
  if(section&&route[2]==='style')body=<><SectionStyleEditor key={section.id} value={section.appearance} onChange={appearance=>patchSection({appearance})}/><h4>Disposición del contenido</h4><label className="field"><span>Texto y botones originales</span><select value={section.nativeLayout||'original'} onChange={e=>patchSection({nativeLayout:e.target.value as PageSection['nativeLayout']})}><option value="original">Original</option><option value="stack">Apilados</option><option value="columns">Dos columnas</option></select></label></>;
  if(section&&route[2]==='content')body=<>
   <Check label="Mostrar rótulo de sección (número y nombre)" value={section.showLabel!==false} onChange={showLabel=>patchSection({showLabel})}/><p className="field-hint">Ocultarlo conserva el título, el contenido y el enlace del menú.</p>
@@ -67,7 +84,7 @@ export default function EditorWorkspace({data,initialSelection,disabled,update,u
   {section.kind==='programa'&&<>{field('agendaTitle','Título del programa')}{field('agendaNote','Aviso sobre el programa')}<Check label="Mostrar horarios del programa" value={data.showScheduleTimes} onChange={value=>set('showScheduleTimes',value)}/></>}
   {section.kind==='expositores'&&field('speakersNote','Aviso sobre expositores')}
   {section.kind==='participar'&&<>{field('registrationTitle','Título')}{field('registrationText','Información de inscripción',true)}{field('registrationUrl','Enlace al formulario (https://)',false,'url')}{field('registrationLabel','Texto del botón')}</>}
-  {section.kind==='informacion'&&<>{field('date','Fechas del evento')}{field('eventTime','Horario del evento')}<p className="editor-scope-note">La sede y dirección están en <button type="button" onClick={()=>go('general/identity')}>Identidad y datos del encuentro</button>.</p>{field('mapUrl','Enlace al mapa (https://)',false,'url')}{field('email','Correo de contacto',false,'email')}</>}
+  {section.kind==='informacion'&&<>{field('date','Fechas del evento')}{field('eventTime','Horario del evento')}<p className="editor-scope-note">La sede y dirección están en <button type="button" onClick={()=>go('general/identity')}>Identidad y datos del encuentro</button>.</p><Input label="Ubicación en Google Maps (dirección o coordenadas)" value={data.mapLocation ?? eventMapLocation(data)} onChange={value=>set('mapLocation',value)}/><p className="editor-scope-note">Dejá la ubicación vacía para ocultar el mapa.</p>{field('mapUrl','Enlace de «Cómo llegar» (opcional)',false,'url')}</>}
   {copyFieldsEditor(sectionCopy[section.kind])}
  </>;
  if(section&&route[2]==='scope')body=<>
@@ -86,14 +103,32 @@ export default function EditorWorkspace({data,initialSelection,disabled,update,u
  </>;
  if(section&&route[2]==='session'&&day?.sessions[sessionIndex]){
   const session=day.sessions[sessionIndex];
-  body=<>{([['time','Horario'],['title','Título de la actividad'],['description','Descripción'],['type','Tipo de actividad']] as const).map(([key,label])=><Input key={key} label={label} value={session[key]} multiline={key==='description'} max={key==='description'?5000:250} onChange={value=>update(next=>{next.days[itemIndex].sessions[sessionIndex][key]=value})}/>)}
+  body=<>{([['time','Horario'],['title','Título de la actividad'],['type','Tipo de actividad'],['author','Autoría'],['description','Resumen']] as const).map(([key,label])=><Input key={key} label={label} value={session[key]??''} multiline={key==='description'} max={key==='description'?5000:250} onChange={value=>update(next=>{next.days[itemIndex].sessions[sessionIndex][key]=value})}/>)}
+   <p className="field-hint">Dejá una línea en blanco para separar párrafos.</p>
+   {session.contributions?.map((item,i)=><details key={i}>
+    <summary>{item.time && item.time + ' · '}{item.title || 'Nueva presentación'}</summary>
+    {([['time','Horario dentro del bloque'],['title','Título del trabajo'],['author','Autoría del trabajo'],['description','Resumen del trabajo']] as const).map(([key,label])=>
+     <Input key={key} label={label} value={item[key]} multiline={key==='description'} max={key==='description'?12000:key==='author'?1500:250}
+      onChange={value=>update(next=>{next.days[itemIndex].sessions[sessionIndex].contributions![i][key]=value})}/>)}
+    <div className="editor-context-actions">{([-1,1] as const).map(step=><button type="button" key={step} disabled={i+step<0 || i+step>=(session.contributions?.length??0)} onClick={()=>update(next=>{
+     const items=next.days[itemIndex].sessions[sessionIndex].contributions!; [items[i],items[i+step]]=[items[i+step],items[i]];
+    })}>{step<0?'↑ Subir':'↓ Bajar'}</button>)}</div>
+    <DeleteAction label="esta presentación" onDelete={()=>update(next=>{next.days[itemIndex].sessions[sessionIndex].contributions!.splice(i,1)})}/>
+   </details>)}
+   <button type="button" className="add" disabled={(session.contributions?.length??0)>=40} onClick={()=>update(next=>{
+    const target=next.days[itemIndex].sessions[sessionIndex]; (target.contributions??=[]).push({time:'',title:'',author:'',description:''});
+   })}>+ Agregar presentación dentro del bloque</button>
+   <p className="editor-scope-note">La fuente de los resúmenes se cambia para todo el cronograma en <button type="button" onClick={()=>go(`${prefix}/typography`)}>Tipografía del programa</button>.</p>
+   <label className="field"><span>Tamaño del resumen · {session.summarySize ?? 18} px</span>
+    <input type="range" min={14} max={32} step={1} value={session.summarySize ?? 18} onChange={e=>{const size=Number(e.target.value);update(next=>{next.days[itemIndex].sessions[sessionIndex].summarySize=size})}}/>
+   </label>
    <div className="editor-context-actions">{([-1,1] as const).map(offset=><button type="button" key={offset} disabled={offset<0?sessionIndex===0:sessionIndex===day.sessions.length-1} onClick={()=>{update(next=>{const list=next.days[itemIndex].sessions;[list[sessionIndex],list[sessionIndex+offset]]=[list[sessionIndex+offset],list[sessionIndex]]});go(`${prefix}/session/${itemIndex}/${sessionIndex+offset}`)}}>{offset<0?'↑ Subir actividad':'↓ Bajar actividad'}</button>)}</div>
    <DeleteAction key={id} label="esta actividad" onDelete={()=>{update(next=>{next.days[itemIndex].sessions.splice(sessionIndex,1)});go(`${prefix}/day/${itemIndex}`)}}/>
   </>;
  }
  if(section&&route[2]==='speakers')body=<>{cards(current.children||[])}<button type="button" className="add" disabled={data.speakers.length>=30} onClick={()=>{set('speakers',[...data.speakers,{name:'Nuevo/a expositor/a',affiliation:'',talk:''}]);go(`${prefix}/speaker/${data.speakers.length}`)}}>+ Agregar expositor/a</button></>;
  if(section&&route[2]==='speaker'&&speaker)body=<>
-  <Input label="Nombre y apellido" value={speaker.name} onChange={name=>speakerChange({name})}/><Input label="Institución o área de trabajo" value={speaker.affiliation} onChange={affiliation=>speakerChange({affiliation})}/><Input label="Título de la charla" multiline max={5000} value={speaker.talk} onChange={talk=>speakerChange({talk})}/><Input label="Biografía" multiline max={5000} value={speaker.bio||''} onChange={bio=>speakerChange({bio})}/><Input label="Resumen de la charla" multiline max={5000} value={speaker.abstract||''} onChange={abstract=>speakerChange({abstract})}/>
+  <Input label="Nombre y apellido" value={speaker.name} onChange={name=>speakerChange({name})}/><Input label="Institución o área de trabajo" value={speaker.affiliation} onChange={affiliation=>speakerChange({affiliation})}/><Input label="Título de la charla" multiline max={5000} value={speaker.talk} onChange={talk=>speakerChange({talk})}/><Input label="Título del desplegable (opcional)" value={speaker.bioTitle ?? ''} placeholder={speakerBioTitle(speaker.name,data.copy.speakerBioTemplate)} onChange={bioTitle=>speakerChange({bioTitle})}/><Input label="Biografía" multiline max={5000} value={speaker.bio||''} onChange={bio=>speakerChange({bio})}/><Input label="Resumen de la charla" multiline max={5000} value={speaker.abstract||''} onChange={abstract=>speakerChange({abstract})}/>
   <label className="field"><span>Alineación del texto</span><select value={speaker.align||'left'} onChange={e=>speakerChange({align:e.target.value as Speaker['align']})}><option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option></select></label>
   <h4 className="editor-subheading">Foto y encuadre</h4><label className="field"><span>{speaker.photo?'Reemplazar foto':'Subir foto'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)uploadSpeaker(itemIndex,file)}}/></label>
   {speaker.photo&&<><div className="speaker-art has-portrait portrait-preview"><SpeakerPortrait speaker={speaker}/></div>{([['x','Posición horizontal',0,100,1],['y','Posición vertical',0,100,1],['zoom','Zoom',1,3,.05]] as const).map(([key,label,min,max,step])=><label className="field" key={key}><span>{label}</span><input type="range" min={min} max={max} step={step} value={speaker.photo![key]} onChange={e=>speakerChange({photo:{...speaker.photo!,[key]:Number(e.target.value)}})}/></label>)}<Input label="Descripción de la foto" value={speaker.photo.alt} onChange={alt=>speakerChange({photo:{...speaker.photo!,alt}})}/><Input label="Pie de foto o crédito" value={speaker.caption||''} onChange={caption=>speakerChange({caption})}/><button type="button" className="add" onClick={()=>speakerChange({photo:undefined,caption:''})}>Quitar foto</button></>}

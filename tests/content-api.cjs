@@ -78,6 +78,84 @@ function load(filename){filename=path.resolve(filename);if(cache.has(filename))r
  assert.equal((await post(3)).status,200);
  assert.equal((await (await publication.GET()).json()).content.venue,'Borrador privado');
  identity=null;assert.equal((await api.GET()).status,403);
+ // The final import upgrades only the observed draft, once, and preserves the published snapshot.
+ identity={id:'editor-site-id',email:'editor@example.test'};
+ const oldDraft=structuredClone(updated);
+ oldDraft.days=[{label:'Miércoles 9',sessions:[{time:'09:30',title:'Plenaria',type:'Charla',description:'',summaryFont:'palatino',summarySize:23}]}];
+ sqlite.prepare("UPDATE site_content SET body=?,version=165,updated_at=? WHERE id='main'").run(JSON.stringify(oldDraft),'2026-12-06T01:07:34.501Z');
+ const finalDraft=await (await api.GET()).json();
+ assert.equal(finalDraft.version,166);
+ assert.equal(finalDraft.content.venue,oldDraft.venue);
+ assert.equal(finalDraft.content.days[0].sessions[0].summarySize,23);
+ assert.equal(finalDraft.content.days[0].sessions[0].summaryFont,'palatino');
+ const sessions=finalDraft.content.days.flatMap(d=>d.sessions);
+ assert.equal(finalDraft.content.days.length,3);
+ assert.deepEqual(finalDraft.content.days.map(d=>d.sessions.at(-1).time),['18:00','18:00','18:00']);
+ const studentBlocks=sessions.filter(s=>s.title==='Presentaciones de estudiantes');
+ assert.equal(studentBlocks.length,6);
+ const talks=studentBlocks.flatMap(s=>s.contributions);
+ assert.equal(talks.length,22);
+ const posters=sessions.filter(s=>s.type==='Pósteres').flatMap(s=>s.contributions);
+ assert.equal(posters.length,26);
+ assert.ok([...talks,...posters].every(item=>item.title && item.author && item.description));
+ assert.equal(talks.find(item=>item.author==='Agustín Saenz').description,'Resumen pendiente.');
+ assert.equal(talks.find(item=>item.author==='Guadalupe Taboada').description,'Resumen pendiente.');
+ assert.equal(sessions.find(s=>s.author==='Laura Estrada').description,'Resumen pendiente.');
+ assert.equal((await put({content:oldDraft,version:165})).status,409);
+ assert.equal((await (await api.GET()).json()).version,166);
+ assert.equal((await (await publication.GET()).json()).version,3);
+ assert.equal((await put(finalDraft)).status,200);
+ // Book correction: exact approved draft, full biographies, styling/photos preserved, no reapplication.
+ const bookInput=structuredClone(finalDraft.content);
+ bookInput.scheduleSummaryFont='montserrat';
+ bookInput.speakers=[
+   {name:'Juan G. Roederer',talk:'Diplomacia científica durante la Guerra Fría.',bio:'Versión abreviada',photo:{id:'a'.repeat(64),alt:'Juan Roederer',x:44,y:49,zoom:1}},
+   {name:'Paula Villar',talk:'Electrodinámica cuántica en sistemas abiertos: fundamentos y aplicaciones.',bio:'Versión abreviada'},
+   {name:'Pablo Minnini',talk:'¿Qué hacemos en FLiP?',bio:'Versión anterior'},
+   {name:'Susana Landau',talk:'El lado oscuro del Universo: materia oscura y energía oscura',bio:'Biografía actual a conservar'},
+   {name:'Estefanía Coluccio Leskow',talk:'De las partículas al universo',bio:'Biografía completa existente'},
+   ...['Carla Pallavicini','Galo Soler Illia','Sergio Parón','Emiliano Marachlian'].map(name=>({name,talk:'Título conservado',bio:'Anterior'})),
+ ];
+ bookInput.speakers=bookInput.speakers.map(s=>({affiliation:'',...s}));
+ sqlite.prepare("UPDATE site_content SET body=?,version=180,updated_at=? WHERE id='main'").run(JSON.stringify(bookInput),'unrelated-draft');
+ assert.equal((await (await api.GET()).json()).version,180);
+ sqlite.prepare("UPDATE site_content SET updated_at=? WHERE id='main'").run('2026-12-09T00:02:56.389Z');
+ const corrected=await (await api.GET()).json();
+ assert.equal(corrected.version,181);
+ assert.equal(corrected.content.scheduleSummaryFont,'montserrat');
+ assert.deepEqual(corrected.content.pageSections,bookInput.pageSections);
+ assert.equal(corrected.content.venue,bookInput.venue);
+ assert.equal(corrected.content.days[0].sessions[1].summaryFont,'palatino');
+ assert.equal(corrected.content.days[0].sessions[1].summarySize,23);
+ const actualTimes=corrected.content.days.map(d=>d.sessions.flatMap(s=>s.type==='Bloque de charlas'?s.contributions.map(c=>[c.time,c.author]):[[s.time,s.author||s.title]]));
+ assert.deepEqual(actualTimes[0].filter(x=>x[0]<'12:00'),[['09:00','Apertura'],['09:30','Emiliano Marachlian'],['10:15','Coffee break'],['10:30','Susana Landau'],['11:15','Carla Pallavicini']]);
+ assert.deepEqual(actualTimes[1].slice(0,5).map(x=>x[0]),['09:15','10:00','10:15','11:00','11:45']);
+ assert.deepEqual(actualTimes[0].filter(x=>x[0]>='15:15'&&x[0]<'16:45').map(x=>[x[0],x[1].split(',')[0]]),[['15:15','Franco Tecchi'],['15:30','Lara Charles'],['15:45','Mariano Solis'],['16:05','Marcos Rosenbaum']]);
+ assert.deepEqual(actualTimes[2].filter(x=>x[0]>='15:15'&&x[0]<'17:00').map(x=>[x[0],x[1].split(',')[0]]),[['15:15','Ailen Zeron'],['15:30','Martina Ivana Farias'],['15:45','Tomás Gold'],['16:05–16:45','Sesión de pósteres'],['16:45','Coffee break']]);
+ assert.ok(actualTimes[2].some(x=>x[0]==='13:40'&&x[1]==='Zoe Zaidan'));
+ const allCorrected=corrected.content.days.flatMap(d=>d.sessions);
+ assert.deepEqual(corrected.content.days.map(d=>d.sessions.filter(s=>s.type==='Pósteres').flatMap(s=>s.contributions).length),[9,8,9]);
+ assert.equal(allCorrected.filter(s=>s.type==='Bloque de charlas').flatMap(s=>s.contributions).length,22);
+ assert.ok(!JSON.stringify(corrected.content.days).includes('Guadalupe Taboada'));
+ assert.ok(!JSON.stringify(corrected.content.days).includes('Reducción de dimensionalidad'));
+ assert.ok(!allCorrected.some(s=>s.title==='Libre'||s.title.includes('Sorpresa')));
+ const people=corrected.content.speakers;
+ assert.equal(people.length,11);assert.equal(new Set(people.map(s=>s.name)).size,11);
+ assert.ok(people.some(s=>s.name==='Pablo Mininni'));assert.ok(!people.some(s=>s.name==='Pablo Minnini'));
+ assert.deepEqual(people[0].photo,bookInput.speakers[0].photo);
+ assert.equal(people.find(s=>s.name==='Susana Landau').bio,'Biografía actual a conservar');
+ assert.equal(people.find(s=>s.name==='Estefanía Coluccio Leskow').bio,'Biografía completa existente');
+ assert.equal(people.find(s=>s.name==='Laura Estrada').bio,'');
+ const {completeSpeakerBios,applyBookCorrections}=load('app/bookProgram.ts');
+ assert.equal(people.find(s=>s.name==='Andrea Bragas').bio,completeSpeakerBios['Andrea Bragas']);
+ assert.ok(people[0].bio.includes('Werner Heisenberg'));
+ assert.ok(people.find(s=>s.name==='Paula Villar').bio.includes('circuitos\nsuperconductores'));
+ assert.deepEqual(applyBookCorrections(corrected.content).speakers,people);
+ assert.equal((await (await api.GET()).json()).version,181);
+ assert.equal((await put({content:bookInput,version:180})).status,409);
+ assert.equal((await (await publication.GET()).json()).version,3);
+ console.log('PASS: approved book timetable, 22 student talks, 26 posters, 11 speakers, complete bios, preservation of photos/style/incomplete bios, timestamp guard and stale-write protection.');
+ console.log('PASS: final timetable, nested talks and posters, pending abstracts, style retention, draft isolation and round-trip editing.');
  console.log('PASS: publication authorization, origin, stale version rejection, atomic snapshot, draft isolation, explicit republish.');
  console.log('PASS: authorization, origin checks, malformed input, URL validation, persistent read-back, stale writes, simultaneous writes, stable author ID, legacy content defaults, font validation and persistence.');
 })().catch(e=>{console.error(e);process.exitCode=1});

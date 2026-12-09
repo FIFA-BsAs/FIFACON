@@ -114,3 +114,33 @@ const flyerHtml=render(flyerData);assert(flyerHtml.includes(`/api/flyers?file=${
 const staticFlyer=renderToStaticMarkup(React.createElement(Conference,{initial:flyerData,initialVersion:0,canEdit:false,staticMode:true}));assert(staticFlyer.includes(`./flyers/${'b'.repeat(64)}.pdf`));
 flyerData.speakers=[{name:'Unique Speaker',talk:'Unique Talk',affiliation:'Unique Institute',bio:'Unique Biography'}];const ordered=render(flyerData);assert(ordered.indexOf('Unique Speaker')<ordered.indexOf('Unique Talk'));assert(ordered.indexOf('Unique Talk')<ordered.indexOf('Unique Biography'));
 console.log('PASS: uploaded flyer links for editor and Pages; talk precedes biography.');
+
+// Section fonts survive save/load and stay scoped; a shared summary font wins
+// over older per-session settings, including future and grouped presentations.
+const fonts=structuredClone(initialContent);
+fonts.pageSections.find(s=>s.id==='encuentro').typography={body:'lora',headings:'montserrat'};
+fonts.pageSections.find(s=>s.id==='programa').typography={body:'inter',labels:'jetbrains-mono'};
+fonts.scheduleSummaryFont='source-serif-4';
+fonts.days[0].sessions[0].summaryFont='georgia';
+fonts.days[0].sessions[0].contributions=[{time:'10:00',title:'Trabajo agrupado',author:'Autor',description:'Resumen agrupado'}];
+const restoredFonts=contentSchema.parse(JSON.parse(JSON.stringify(fonts)));
+assert.deepEqual(restoredFonts.pageSections,fonts.pageSections);
+assert.equal(restoredFonts.scheduleSummaryFont,'source-serif-4');
+let fontHtml=render(restoredFonts);
+const aboutTag=fontHtml.match(/<section[^>]+id="encuentro"[^>]+>/)[0];
+const speakersTag=fontHtml.match(/<section[^>]+id="expositores"[^>]+>/)[0];
+assert(aboutTag.includes('--font-body:&quot;Lora&quot;'));
+assert(!speakersTag.includes('--font-body'));
+assert(fontHtml.includes('class="scope-abstract" lang="es" style="font-family:&quot;Source Serif 4&quot;'));
+assert(fontHtml.includes('Resumen agrupado'));
+for(const day of fonts.days){
+ const oneDay={...fonts,days:[day]};
+ assert(render(oneDay).includes('class="scope-abstract" lang="es" style="font-family:&quot;Source Serif 4&quot;'));
+}
+fonts.scheduleSummaryFont='original';
+assert(render(fonts).includes('class="scope-abstract" lang="es" style="font-family:var(--font-body)'));
+delete fonts.scheduleSummaryFont;
+assert(render(fonts).includes('class="scope-abstract" lang="es" style="font-family:Georgia'));
+fonts.scheduleSummaryFont='not-a-font';assert(!contentSchema.safeParse(fonts).success);
+delete fonts.scheduleSummaryFont;fonts.pageSections[0].typography={body:'not-a-font'};assert(!contentSchema.safeParse(fonts).success);
+console.log('PASS: scoped section fonts, persistence, summary precedence, legacy fallback, all days and nested contributions.');

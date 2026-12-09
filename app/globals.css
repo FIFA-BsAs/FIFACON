@@ -316,6 +316,7 @@ footer{flex-wrap:wrap}
 .site main .scope-detail h3 { color: var(--event-title); }
 .scope-detail .scope-description { color: var(--event-body); }
 .scope-detail .scope-readout, .scope-detail .scope-kind { color: var(--event-label); border-color: var(--event-rule); }
+.speaker .speaker-art.has-portrait { width: 85%; margin-inline: auto; }
 .speaker-art.has-portrait { display: block; padding: 0; height: auto; aspect-ratio: 4 / 3; overflow: hidden; }
 .speaker-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
 .speaker-caption { display:block; color: var(--muted); margin-top: 6px; }
@@ -463,9 +464,78 @@ footer{flex-wrap:wrap}
 @media(max-width:850px){.scope-console{grid-template-columns:minmax(0,1fr)}.scope-controls .scope-channels button{font-size:18px}.scope-graticule,.scope-graticule>svg{height:150px}}
 @media(max-width:650px){.section-surface .content-blocks{grid-template-columns:minmax(0,1fr)}.section-surface .content-block{grid-column:1/-1}.section-surface[data-native-layout] :is(.participation-inner,.split,.custom-section,.information){grid-template-columns:minmax(0,1fr)}.header-social{margin-left:auto}}
 
-.event-coordinates{margin:24px 0}.event-coordinates p{margin:6px 0}.facts .event-time{font-size:16px;margin:8px 0 0;color:var(--muted)}
+.campus-map-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  width: 100%;
+  padding: 1.25rem max(6%, calc((100% - 1180px) / 2));
+  border-block: 1px solid var(--line);
+  background: color-mix(in srgb, var(--aqua) 10%, var(--bg));
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.campus-map-link:hover { background: color-mix(in srgb, var(--aqua) 17%, var(--bg)); }
+.campus-map-link:focus-visible { outline-offset: -4px; }
+.campus-map-target { font-size: .875rem; font-weight: 400; }
+.event-map {
+  display: block;
+  width: 100%;
+  height: clamp(14rem, 28vw, 20rem);
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.event-coordinates {
+  display: grid;
+  gap: .35rem;
+  margin: 1.5rem 0;
+  padding-inline-start: 1rem;
+  border-inline-start: .25rem solid var(--aqua);
+}
+.information .event-coordinates p {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-headings, Arial, sans-serif);
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.information .event-coordinates p:first-child {
+  font-size: clamp(1.625rem, 1.25rem + 1.5vw, 2.375rem);
+  font-weight: 750;
+}
+.facts .event-time{font-size:16px;margin:8px 0 0;color:var(--muted)}
 
-.speakers{display:block;columns:3;column-gap:32px}.speakers>.speaker{display:inline-block;width:100%;break-inside:avoid;margin-bottom:32px;vertical-align:top}.speaker .talk{display:block;margin:10px 0 12px}.speaker .speaker-prose{margin-top:14px}@media(max-width:950px){.speakers{columns:2}}@media(max-width:650px){.speakers{columns:1}}
+.speakers{display:block;columns:3;column-gap:32px}.speakers>.speaker{display:inline-block;width:100%;break-inside:avoid;margin-bottom:32px;vertical-align:top}
+.speaker h3 {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.speaker .speaker-talk-title {
+  margin: .25rem 0 .5rem;
+  color: var(--aqua);
+  font: 600 1.25rem/1.3 'Segoe UI', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.speaker-bio {
+  margin-top: .75rem;
+  border-top: 1px solid var(--line);
+}
+.speaker-bio summary {
+  padding: .625rem 0;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.speaker-bio summary::marker { color: var(--aqua); }
+.speaker-bio summary:hover { text-decoration: underline; }
+.speaker .speaker-bio .speaker-prose { margin: 0; font-size: 1rem; }
+.speaker .speaker-prose{margin-top:14px}@media(max-width:950px){.speakers{columns:2}}@media(max-width:650px){.speakers{columns:1}}
 
 /* A single, readable channel selector on narrow screens. */
 .scope-controls .scope-channels .scope-day-arrow{display:none}
@@ -486,3 +556,34 @@ footer{flex-wrap:wrap}
 }
 
 @media(max-width:650px){.scope-main-panel{display:contents}.scope-console{display:flex;flex-direction:column}.scope-display{order:0}.scope-controls{order:1;align-self:stretch;width:100%}.scope-main-panel .scope-detail{order:2}.scope-main-panel .scope-bottom{order:3}}
+
+.scope-detail .scope-author {
+  margin: 0 0 1em;
+  color: var(--event-body);
+  font: 600 1rem/1.4 var(--font-body);
+  text-align: start;
+}
+.scope-abstract { line-height: 1.6; }
+.site main .scope-abstract .scope-description {
+  margin: 0;
+  font: inherit;
+  white-space: normal;
+  text-align: justify;
+  text-align-last: start;
+  hyphens: auto;
+}
+.site main .scope-abstract .scope-description + .scope-description { margin-top: .85em; }
+
+.scope-contribution { border-top: 1px solid var(--event-rule); padding-block: .65em; }
+.scope-contribution summary { cursor: pointer; color: var(--event-title); line-height: 1.4; overflow-wrap: anywhere; }
+.scope-contribution summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.scope-contribution summary time { margin-right: .65em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scope-contributor { display: block; margin-top: .25em; color: var(--event-body); font-size: .9em; }
+.scope-contribution[open] summary { margin-bottom: .7em; }
+
+/* Section typography is resolved here so body text follows local variables. */
+.site .page-section { font-family: var(--font-body, Arial, sans-serif); }
+.site .page-section[data-font-labels] :is(.button, .wordmark) { font-family: var(--font-labels); }
+.site .page-section[data-font-body] .scope-instrument { --program-font: var(--font-body); }
+.site main .page-section[data-font-headings] .scope-detail h3 { font-family: var(--font-headings); }
+.site .page-section[data-font-labels] :is(.scope-case-label,.scope-case-foot,.scope-controls button,.scope-readout,.scope-kind,.scope-pagination button,.scope-small,.scope-status,.scope-measures,.scope-scales,.scope-acquisition-foot) { font-family: var(--font-labels); }

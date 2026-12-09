@@ -1,4 +1,4 @@
-import { database, readContent, canEdit } from '../../store';
+import { database, importDecemberSchedule, canEdit } from '../../store';
 export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function GET(){
@@ -12,6 +12,7 @@ export async function POST(request:Request){
  let input;try{const text=await request.text();if(text.length>1000)return json({error:'Solicitud demasiado grande.'},413);input=JSON.parse(text);}catch{return json({error:'Solicitud inválida.'},400);}
  if(!Number.isInteger(input?.version))return json({error:'Versión inválida.'},400);
  try {
+ await importDecemberSchedule(input.version);
  // Atomic conditional copy: never publish a concurrent, unseen edit.
  const now=new Date().toISOString();
  const result=await database().prepare("INSERT INTO site_content (id,body,version,updated_at,updated_by) SELECT 'pages-publication',body,version,?,updated_by FROM site_content WHERE id='main' AND version=? ON CONFLICT(id) DO UPDATE SET body=excluded.body,version=excluded.version,updated_at=excluded.updated_at,updated_by=excluded.updated_by").bind(now,input.version).run();

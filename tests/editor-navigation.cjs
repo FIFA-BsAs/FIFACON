@@ -49,3 +49,18 @@ go('section/expositores/speakers');click('+ Agregar expositor/a');assert.equal(s
 go('section/informacion/faqs');click('+ Agregar pregunta');assert.equal(slots[0],`section/informacion/faq/${draft.faqs.length-1}`);
 assert(contentSchema.safeParse(draft).success);
 console.log(`PASS: ${nodes.length} editor destinations render; hierarchy, breadcrumbs, hidden sections, full text coverage, focused forms, retained drafts, reordered selected items, creation, deletion and undo.`);
+
+go('section/programa/typography');
+const summarySelect=find(n=>n.type==='select'&&text(n).includes('Conservar ajustes anteriores'));
+summarySelect.props.onChange({target:{value:'lora'}});rerender();
+assert.equal(draft.scheduleSummaryFont,'lora');
+assert.equal(contentSchema.parse(JSON.parse(JSON.stringify(draft))).scheduleSummaryFont,'lora');
+go('section/expositores/typography');
+find(n=>n.type?.name==='SectionTypographyEditor').props.onChange({body:'inter',headings:'eb-garamond'});rerender();
+assert.equal(draft.pageSections.find(s=>s.id==='expositores').typography.body,'inter');
+assert.equal(draft.pageSections.find(s=>s.id==='programa').typography,undefined);
+find(n=>n.type?.name==='SectionTypographyEditor').props.onChange(undefined);rerender();
+assert.equal(draft.pageSections.find(s=>s.id==='expositores').typography,undefined);
+assert(!render('section/programa/session/0/1').includes('Fuente del resumen'));
+assert(render('section/programa/session/0/1').includes('Tipografía del programa'));
+console.log('PASS: shared summary control, independent section control and return to inherited fonts.');
